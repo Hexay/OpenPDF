@@ -905,14 +905,8 @@ class TrueTypeFontUnicode extends TrueTypeFont implements Comparator<int[]> {
 
     @Override
     public int[] getCharBBox(int c) {
-        if (bboxes == null) {
-            return null;
-        }
         int[] m = getMetricsTT(c);
-        if (m == null) {
-            return null;
-        }
-        return bboxes[m[0]];
+        return m == null ? null : getGlyphBBox(m[0]);
     }
 
     /**

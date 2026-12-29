@@ -745,7 +745,31 @@ class TrueTypeFont extends BaseFont {
         return GlyphWidths[glyph];
     }
 
+    /**
+     * Gets the bounding box of a glyph.
+     *
+     * @param glyph the glyph index
+     * @return the box in normalized 1000 units, or <code>null</code> if it is not known or the glyph has no contours
+     */
+    int[] getGlyphBBox(int glyph) {
+        return bboxes == null || glyph >= bboxes.length ? null : bboxes[glyph];
+    }
+
+    private void readCffBbox() {
+        try {
+            checkTableLocation("CFF ", cffOffset, cffLength, rf.length(), fileName + style);
+            bboxes = CffGlyphBounds.read(readCffFont(), head.unitsPerEm);
+        } catch (IOException | RuntimeException _) {
+            // The boxes are optional, so a font with a malformed table 'CFF ' is still loaded.
+            bboxes = null;
+        }
+    }
+
     private void readBbox() throws DocumentException, IOException {
+        if (cff) {
+            readCffBbox();
+            return;
+        }
         int[] tableLocation = tables.get("head");
         if (tableLocation == null) {
             throw new DocumentException(
@@ -1738,10 +1762,7 @@ class TrueTypeFont extends BaseFont {
             return null;
         }
         int[] metric = map.get(c);
-        if (metric == null || bboxes == null) {
-            return null;
-        }
-        return bboxes[metric[0]];
+        return metric == null ? null : getGlyphBBox(metric[0]);
     }
 
     /**
